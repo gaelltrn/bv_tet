@@ -40,25 +40,30 @@ Les paramètres communs (résolution, seuil du réseau) sont définis dans
 | `09_calage_reseau.R` | Calage du seuil du réseau sur la BD TOPAGE (hors chaîne) |
 | `10_comparaison_saga.R` | Création d'un raster avec un pixel correspondant à l'exutoire, pour SAGA |
 | `11_comparaison_methodes.R` | Comparaison de toutes les méthodes de délimitation du BV |
+| `12_analyse_regime.R` | Analyse hydrologique réalisée à partir des données de la station hydrologique de Serdinya |
+| `13_donnees_climatiques.R` | Croisement avec des données climatiques |
+
 
 Le script 09 sert à choisir le seuil inscrit dans `00_parametres.R`.
 
 ## Résultats
+
+## Partie morphologique
 
 ### Délimitation du bassin
 
 Le bassin est délimité à partir du RGE ALTI (1m agrégé à 5 m), après correction
 des cuvettes, avec l'algorithme d'écoulement D8. L'exutoire est placé à la station hydrométrique
 **Y0424010 (La Têt à Serdinya [Joncet])**, disponible sur HydroPortail), puis accroché au chenal simulé.
-Une vérification a été réalisée grâce au logiciel SIG SAGA pour contrôler les délimitations du bassin.
+Une vérification a été réalisée grâce au logiciel SIG *SAGA* pour contrôler les délimitations du bassin.
 Les deux délimitations ne diffèrent que de 659 pixels (0,016 km², soit 0,004 % de la surface).
 
 | Contrôle | Résultat |
 |---|---|
-| Surface calculée via WhiteboxTools | 414,79 km² |
+| Surface calculée via WhiteboxTools-R | 414,79 km² |
 | Surface calculée via SAGA GIS | 414,78 km² |
 | Surface de référence de la station | 424 km² (écart de −2,2 %) |
-| Distance d'accrochage de l'exutoire | 27 m |
+| Distance d'accrochage de l'exutoire par rapport au point placé manuellement | 27 m |
 | Surface du bassin hors enveloppe BD TOPAGE | 2,0 km² |
 
 Le bassin calculé suit les limites de la BD TOPAGE le long des crêtes,
@@ -122,7 +127,7 @@ Le réseau hydrographique est extrait de l'accumulation des écoulements,
 puis hiérarchisé selon l'ordre de Strahler. La Têt atteint l'ordre 5
 à l'exutoire.
 
-**Choix du seuil.** Un pixel appartient au réseau s'il draine plus de
+**Choix du seuil d'accumulation.** Un pixel appartient au réseau s'il draine plus de
 0,75 km². Ce seuil a été déterminé à partir de la densité de drainage des tronçons
 BD TOPAGE, en excluant les écoulements artificiels. La densité du réseau
 simulé (0,87 km/km²) s'écarte de 2,7 % de celle de la référence
@@ -188,11 +193,39 @@ L'aval de la Têt est en effet à fort enjeu, du fait de la présence de Perpign
 - Le seuil du réseau reproduit la densité du réseau **cartographié** par
   la BD TOPAGE, qui omet souvent les ravines éphémères de tête. Les têtes
   de chenal réelles peuvent se situer plus haut, et le réseau réel être
-  plus dense. L'ordre de Strahler maximal dépend directement de ce seuil.
+  plus dense. L'ordre de Strahler maximal dépendant directement de ce seuil, il peut donc omettre les troncons les plus en amont.
   - La méthode identifie les crêtes au sens topographique (lignes le long
   desquelles le terrain descend des deux côtés). Elle ne distingue pas les
   arêtes rocheuses vives des croupes arrondies. Sur les replats, où le
   terrain est presque plat, la position des crêtes est moins bien définie.
+
+## Partie analyse hydrologique
+
+### Analyse des débits et du module.
+![Module](figures/debmoymens_tet_serdinya.png)
+![Débits annuels entre 2015 et 2021](figures/debits_mensuels_annees.png)
+
+Le débit est un volume d'eau traversant une section donnée pendant une unité de temps donnée. Cette dernière, exprimée en m³, est souvent calculée sur une année hydrologique. En France elle débute entre la fin aout et le début septembre, après l'étiage. Le module est la moyenne des débits mensuels interannuels, souvent sur une période de 30 ans. Dans le cadre du cours, la période sélectionnée est plus courte, comprennant 7 années de 2015 à 2021.
+
+L'interprétation du graphique semble corroborer un régime complexe, comprennant deux périodes de hautes-eaux : la plus forte au printemps, l'autre dans l'hiver. Une analyse annuelle, bien que peu exploitable quand elle est prise indépendemment, semble révéler des variabilités importantes. Le pic principal est attribuable, au regard du contexte topographique et climatique local, à la débâcle nivale en fin d'hiver. Quant à la seconde, elle est attribuable à la remontée du niveau de précipitation hivernale.
+
+### Croisement avec des données météorologiques.
+
+Les données météorologiques utilisées sont tirées de MétéoFrance. 
+Deux stations ont été retenues avec des contextes différents : 
+- Targasonne, située sur un versant à 1600m d'altitude, qui connaît des quantités de neige en rapport avec l'altitude de la station.
+- Eus, située en fond de vallée à 320m d'altitude.
+  
+Trois variables ont été retenues pour l'analyse : le niveau de précipitation (RR), de température moyenne (TM), et d'évapotranspiration (ETPMON). Elles ont été agrégées mensuellement. Les températures ont été agrégées par la moyenne tandis que les précipitations et l'ETP ont été agrégées par addition. Enfin, quand les températures journalières sont inférieures à 0.2, une quantité de neige a été attribuée.
+
+![Diagramme climatique pour la station de Targasonne](figures/diagramme_climatique_targasonne.png)
+![Diagramme climatique pour la station de Eus](figures/diagramme_climatique_eus.png)
+
+Les deux stations présentent des dynamiques contrastées. D'une part la station de Targasonne présente des niveaux de précipitations bien supérieures, et les températures en hiver permettent en outre la création d'un stock de neige. La station située à Eus présente quant à elle des niveaux de précipitations moyens bien moindres, avec des maximales pendant les mois d'hiver. La synthèse des deux semble correspondre avec le module observé. Il semble donc y avoir une forte contribution des précipitations sur les versants, liquides comme solides, au bilan hydrologique. Cela semble cohérent avec le bassin versant de la Têt, situé en  moyenne/haute montagne, et où les glaciers ont disparus.  
+
+### Limites
+
+Seul des études plus poussées, incluants des modélisations, permettrait d'affirmer des résultats avec plus d'assurance.
 
 ## Packages
 
